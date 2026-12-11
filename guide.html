@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'sha256-WMEh9LyKAAa5OrXBvwpHsgyvZVYLvvv5ECmDuy7xHAk='; base-uri 'none'; form-action 'none'; frame-ancestors 'none'">
+<meta name="referrer" content="no-referrer">
+<link rel="canonical" href="https://finland93.github.io/ashleaf/guide.html">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="How to install, pair, send text and paper pad messages, and use the emergency functions of Ashleaf.">
+<title>User guide – Ashleaf</title>
+<style>
+:root { --fg: #1b1f1d; --muted: #59615d; --bg: #fbfbf8; --line: #d6d9d3; --accent: #2f6b4f; --warn: #a3141b; --soft: #eef3ef; }
+@media (prefers-color-scheme: dark) {
+  :root { --fg: #e8ebe6; --muted: #a5ada8; --bg: #141816; --line: #2f3632; --accent: #7cc49c; --warn: #ff7a7f; --soft: #1d2420; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 17px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main, header, footer { max-width: 60rem; margin: 0 auto; padding: 0 1.2rem; }
+header { padding-top: 2.5rem; }
+h1 { font-size: 2.6rem; margin: 0; letter-spacing: -.02em; }
+.tag { font-size: 1.25rem; color: var(--muted); margin: .3rem 0 1.4rem; }
+h2 { font-size: 1.6rem; margin: 2.8rem 0 .8rem; border-bottom: 1px solid var(--line); padding-bottom: .3rem; }
+h3 { font-size: 1.15rem; margin: 1.4rem 0 .4rem; }
+a { color: var(--accent); }
+nav { display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; margin: 1rem 0; font-size: .95rem; }
+.wip { border: 2px solid var(--warn); border-radius: 6px; padding: 1rem 1.2rem; }
+.wip strong { color: var(--warn); }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1rem; }
+.card { background: var(--soft); border: 1px solid var(--line); border-radius: 6px; padding: .9rem 1.1rem; }
+.card h3 { margin-top: 0; }
+table { border-collapse: collapse; width: 100%; font-size: .95rem; }
+th, td { border-bottom: 1px solid var(--line); padding: .5rem .6rem; text-align: left; vertical-align: top; }
+.s { white-space: nowrap; font-weight: 600; font-size: .85rem; }
+.done { color: var(--accent); }
+.now { color: #b06b00; }
+.wait { color: var(--warn); }
+.plan { color: var(--muted); }
+ol.road { list-style: none; padding: 0; border-left: 3px solid var(--line); margin-left: .4rem; }
+ol.road > li { padding: 0 0 1.2rem 1.3rem; position: relative; }
+ol.road > li::before { content: ""; position: absolute; left: -.55rem; top: .45rem; width: .8rem; height: .8rem; border-radius: 50%; background: var(--line); }
+ol.road > li.done::before { background: var(--accent); }
+ol.road > li.now::before { background: #b06b00; }
+ol.road > li.wait::before { background: var(--warn); }
+ol.road > li > b { color: var(--fg); }
+ol.road ul { color: var(--fg); margin: .3rem 0 0; }
+pre { background: var(--soft); border: 1px solid var(--line); padding: .8rem; overflow-x: auto; font-size: .9rem; line-height: 1.4; }
+dt { font-weight: 600; margin-top: 1rem; }
+dd { margin: .2rem 0 0 0; }
+footer { color: var(--muted); font-size: .9rem; padding: 3rem 1.2rem 2rem; }
+</style>
+</head>
+<body>
+<header>
+<h1>User guide</h1>
+<p class="wip"><strong>WORK IN PROGRESS.</strong> Not yet tested on real phones and not audited. Hardware testing on
+GrapheneOS Pixels starts in 2027. Do not use Ashleaf for real communication yet.</p>
+<nav><a href="index.html">Home</a><a href="guide.html">User guide</a><a href="security.html">Security design</a><a href="development.html">Development and testing</a><a href="table-generator.html">Table generator</a></nav>
+</header>
+<main>
+<section>
+<h2>Before you install</h2>
+<ul>
+<li>Use a Google Pixel with official GrapheneOS, kept up to date. No SIM card is needed.</li>
+<li>Use a separate user profile for Ashleaf, with nothing else installed in it.</li>
+<li>Set a strong device PIN. Ashleaf asks for it at every unlock.</li>
+<li>Do not enable accessibility services, "Show taps" or "Pointer location" in that profile. Ashleaf refuses to run
+while any of them is on.</li>
+<li>Do not connect an external keyboard. Ashleaf ignores its key presses and locks when one is connected.</li>
+</ul>
+</section>
+
+<section>
+<h2>Verify the download</h2>
+<ol>
+<li>Download the APK only from the <a href="https://github.com/Finland93/ashleaf/tree/main/apk">apk folder of the repository</a>.</li>
+<li>Check the signing certificate fingerprint. It must be <code>5e78b8f615bbd381fa28ca58a2128aa0770dadfd643ed8d45395d17a30909a2c</code>, the same value as on the
+front page. If they disagree, do not install.</li>
+<li>If you can, build the app yourself from the source and compare (see <a href="development.html">Development and testing</a>).</li>
+</ol>
+<p>Android refuses any update signed with a different key. If an update fails with a signature error, stop and
+check where it came from.</p>
+</section>
+
+<section>
+<h2>First start</h2>
+<ol>
+<li>Choose a panic digit. Pressing it 5 times within 3 seconds on the lock screen erases everything.</li>
+<li>Write down your passcode (24 digits) and your duress code (8 digits). Both are generated by the app. Learn them,
+then burn the paper.</li>
+<li>Optionally set the timer: 24 hours, 3 days or 7 days without unlocking erases everything. It is off by default.</li>
+</ol>
+<p>Three wrong passcodes erase everything.</p>
+</section>
+
+<section>
+<h2>Pairing</h2>
+<p>Pairing happens only face to face. One person shows 24 words; the other enters them. Both phones then show a
+safety number; read it aloud and confirm only if it matches. Each pair of phones gets its own keys and its own
+hidden addresses. Name the contact with a short pseudonym (letters and digits only). Never use a real name.</p>
+<p>If you also want pad messages, enter the page ranges of your paper pads: one pad for each direction. Text
+messages work without pads.</p>
+</section>
+
+<section>
+<h2>Messages</h2>
+<ul>
+<li><strong>Text</strong>: tap "Text", type, choose how long the message is kept, tap "Send". Up to 600 characters:
+letters (also Å Ä Ö), digits and common punctuation. No emoji, links or pictures. Drafts are never saved.</li>
+<li><strong>Pad</strong>: encrypt on paper first, tap "Pad", enter the page number and the digit groups. A page can
+be used only once; Ashleaf blocks a reused page in both directions.</li>
+<li><strong>Reading</strong>: messages are listed closed. Hold your finger on "Hold to read" to see one. Lift the
+finger and it disappears from the screen and from memory. Hold again to read it again.</li>
+<li><strong>How long it is kept</strong> (the sender chooses; the receiver can only shorten it): Read, 5 min,
+30 min, 1 h, 6 h, 1 day or 7 days. The time starts when the receiver first views the message. "Read" is deleted
+60 seconds after the first view. Nothing read is kept longer than 7 days; an unread message is deleted after 30 days.</li>
+<li><strong>Deleting</strong>: "Delete for both" deletes your own message now and on the contact's phone as soon
+as it is reached; the contact sees "Message deleted by sender". "Delete" and "Delete now" delete only from your
+phone. Deleted messages cannot be recovered: their keys are destroyed.</li>
+<li>Notifications say only "New message". There are no read receipts, typing indicators or "last seen".</li>
+</ul>
+</section>
+
+<section>
+<h2>Paper pads, the table and practice</h2>
+<ul>
+<li><strong>Making pads</strong>: meet in person. For every digit, both roll a ten-sided die and write down the sum
+mod 10, so neither has to trust the other's die. Each copies the pad by hand; then read both copies aloud to each
+other. Make two pads, one for each direction. Keep pages in sealed envelopes and burn each page after use.</li>
+<li><strong>Your table</strong>: make it together with the <a href="table-generator.html">table generator</a> on an
+offline computer. Both copy it by hand and read the check line aloud. The phone never sees the table.</li>
+<li><strong>Codes</strong>: 0–7 are one digit, codes starting with 8 or 9 are two digits. Write numbers as words
+(9 = NINE) and a full stop as STOP. End every message with the END code.</li>
+<li><strong>Check values</strong>: every pad message carries three check values computed on paper with the check
+keys of the page. If the receiver's check fails, compute again; choose "Check failed" only if it still fails. Two
+failures on the same pad lock pad messages with that contact until you make new pads.</li>
+<li><strong>Practice</strong> (home screen) shows one fixed, public example, "HELLO WORLD", step by step. You cannot
+type anything there, and Ashleaf never converts your own messages.</li>
+<li><strong>Every 30 days</strong> make new pads and a new table. Ashleaf shows "Pads are 30 days old" and a
+"New pads" button. Sending still works. Burn the old pads and the old table.</li>
+</ul>
+</section>
+
+<section>
+<h2>Safe use</h2>
+<ul>
+<li>Use the phone only for Ashleaf. Install nothing else, browse nothing, open no links or files on it.</li>
+<li>Read and type only where nobody can see the screen and no camera points at it.</li>
+<li>Restart the phone every day. A restart removes malware that does not survive a reboot and locks the storage.</li>
+<li>Keep GrapheneOS updated.</li>
+<li>For what must stay secret even if the phone is taken over, use a pad message.</li>
+</ul>
+</section>
+
+<section>
+<h2>Emergency functions</h2>
+<table>
+<tr><th>Situation</th><th>What to do</th><th>What happens</th></tr>
+<tr><td>Someone takes the phone</td><td>Press the panic digit 5 times within 3 seconds, or tap the logo 5 times</td><td>Everything is erased. Your contacts get "Contact wiped the app: panic".</td></tr>
+<tr><td>You are forced to unlock</td><td>Enter the duress code</td><td>Everything is erased silently; it looks like a normal unlock. Your contacts get "Contact may be in danger" and your identity is revoked.</td></tr>
+<tr><td>Phone left face down, idle for 2 minutes or sent to the background</td><td>Nothing</td><td>Ashleaf locks.</td></tr>
+</table>
+<p>After a wipe the phone keeps sending the prepared notices for up to 24 hours. It cannot read or send anything else.</p>
+</section>
+
+<section>
+<h2>Warnings you may see</h2>
+<ul>
+<li><strong>"Contact's identity has been revoked"</strong>: the contact used their duress code or their identity is no
+longer valid. Delete the contact. Meet in person before pairing again.</li>
+<li><strong>"A contact reported this contact as compromised"</strong>: another of your contacts found that this
+contact's phone failed its checks. Ashleaf does not delete anything automatically. Meet in person if you can, then
+dismiss the warning or delete the contact.</li>
+<li>If a contact's phone fails attestation or looks like a copy, Ashleaf removes the contact and the conversation
+and tells you.</li>
+</ul>
+</section>
+</main>
+<footer>
+<p>Ashleaf is free software under the GNU Affero General Public License v3 only, provided without any warranty and
+without liability. The Ashleaf authors.</p>
+</footer>
+</body>
+</html>

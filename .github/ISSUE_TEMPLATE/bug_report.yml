@@ -1,0 +1,49 @@
+name: Bug report
+description: Something in Ashleaf does not work as described.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Security problems: do not report them here.** Use Security → Report a vulnerability (private).
+
+        Never paste anything private: no pairing words, safety numbers, onion addresses, message text,
+        pad digits, screenshots of conversations, phone numbers, names or e-mail addresses.
+  - type: input
+    id: version
+    attributes:
+      label: Ashleaf version
+      placeholder: "0.0.1"
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Pixel model and GrapheneOS build number
+      placeholder: "Pixel 9, 2027010100"
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: checkboxes
+    id: private
+    attributes:
+      label: Privacy check
+      options:
+        - label: This report contains no private data (see the list above).
+          required: true

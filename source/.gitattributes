@@ -1,0 +1,6 @@
+# Reproducible build: the same line endings on Windows and Linux.
+* text=auto eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.jar binary
+*.png binary

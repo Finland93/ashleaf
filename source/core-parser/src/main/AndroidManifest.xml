@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application>
+        <!-- SECURITY-REVIEW: rule 14. Isolated process: own uid, no permissions, no files,
+             no network. Not exported: only the app itself can bind. -->
+        <service
+            android:name="app.ashleaf.parser.ParserService"
+            android:exported="false"
+            android:isolatedProcess="true"
+            android:process=":parser" />
+    </application>
+</manifest>

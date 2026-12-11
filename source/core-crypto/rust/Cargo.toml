@@ -1,0 +1,32 @@
+[package]
+name = "ashleaf-sodium"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.100"
+publish = false
+license = "AGPL-3.0-only"
+description = "Thin JNI binding to libsodium (Argon2id, HKDF-SHA256, XChaCha20-Poly1305). No cryptography of its own."
+build = "build.rs"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+# SECURITY-REVIEW: approved dependencies (owner approval 2026-12-06).
+# Exact versions pinned; Cargo.lock pins the checksums.
+[dependencies]
+zeroize = { version = "=1.9.2", default-features = false, features = ["alloc"] }
+jni-sys = "=0.3.0"
+
+[build-dependencies]
+cc = "=1.13.0"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+debug = false
+strip = true
+# SECURITY-REVIEW: overflow checks on in release too; a panic aborts the app
+# (fail-closed). The binding must not panic: errors are returned as codes.
+overflow-checks = true
+panic = "abort"

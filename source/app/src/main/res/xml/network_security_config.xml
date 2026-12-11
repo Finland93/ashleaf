@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  SECURITY-REVIEW: the app never uses system TLS connections (everything goes through Tor).
+  Cleartext is forbidden and no CA is trusted, so an accidental HTTP/HTTPS connection fails.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors />
+    </base-config>
+</network-security-config>

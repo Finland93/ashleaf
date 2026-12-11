@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-hguO9KIq5O6aj8n1FxiMUfbKVvT1mAJrFS1LcHdGlys='; style-src 'sha256-LZRBbVbvhK/qotZhju0v4s3rUO6+kA3EYJP2Z86NTzs='; base-uri 'none'; form-action 'none'; frame-ancestors 'none'">
+<meta name="referrer" content="no-referrer">
+<link rel="canonical" href="https://finland93.github.io/ashleaf/table-generator.html">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ashleaf conversion table generator</title>
+<style>
+body { font-family: sans-serif; max-width: 52rem; margin: 1rem auto; padding: 0 1rem; line-height: 1.45; }
+h1 { font-size: 1.5rem; }
+.warn { border: 2px solid #b00; padding: .6rem; }
+table { border-collapse: collapse; margin: .5rem 0; }
+td, th { border: 1px solid #444; padding: .25rem .6rem; font-family: monospace; font-size: 1.35rem; text-align: center; }
+#check { font-family: monospace; font-size: 1.1rem; word-spacing: .4rem; }
+button { font-size: 1.1rem; padding: .4rem 1rem; margin-right: .5rem; }
+</style>
+</head>
+<body>
+<h1>Ashleaf conversion table generator</h1>
+<p class="warn">Use this only face to face with your contact, with the computer offline. The table is made in this
+page only. It is not sent or saved anywhere, and it disappears when you close the page. Never type a message here.</p>
+
+<h2>Before you start</h2>
+<ol>
+<li>Download this file once, over Tor Browser. Compare it with the file <code>table-generator.html</code> in the
+<a href="https://github.com/Finland93/ashleaf">GitHub repository</a>. If they differ, do not use it.</li>
+<li>Disconnect the computer from every network. Open the saved file.</li>
+<li>Meet your contact in a private place. Make the two pads with dice first (see the user guide).</li>
+</ol>
+
+<h2>Make the table</h2>
+<p><button id="make" type="button">New table</button><button id="clear" type="button">Clear</button></p>
+<div id="out" hidden>
+<h3>By letter (for encrypting)</h3>
+<table id="byLetter"></table>
+<h3>By code (for decrypting)</h3>
+<table id="byCode"></table>
+<h3>Check line</h3>
+<p id="check"></p>
+</div>
+
+<h2>How to use it</h2>
+<ol>
+<li>Both copy the table by hand into your notebooks. One reads the check line aloud, the other compares. Then swap.</li>
+<li>Press Clear and close the page.</li>
+<li>Codes 0–7 are one digit. Codes starting with 8 or 9 are two digits. No code is the start of another,
+so the receiver always knows where a code ends.</li>
+<li>There are no digits or punctuation in the table. Write numbers as words (9 = NINE) and a full stop as STOP.</li>
+<li>End every message with the END code. Fill the rest with any digits.</li>
+<li>Compute the three check values twice. If the receiver's check fails, compute again. Choose "Check failed" in the
+app only if it still fails.</li>
+<li>Burn used pad pages. Make new pads and a new table every 30 days. Ashleaf reminds you. Burn the old table.</li>
+</ol>
+<p>This page is public. Your table is secret: it exists only in your two notebooks. The pad keeps old messages
+secret even if a table leaks.</p>
+
+<script>
+"use strict";
+// SECURITY-REVIEW (A41/M2): randomness only from crypto.getRandomValues; unbiased rejection sampling; no network,
+// no storage. Structure: 0-7 = A E I N O S T SPACE shuffled, 80-99 = the other 18 letters and END shuffled.
+var AshleafTable = (function () {
+  var TOP = ["A", "E", "I", "N", "O", "S", "T", "SPACE"];
+  var REST = ["B", "C", "D", "F", "G", "H", "J", "K", "L", "M", "P", "Q", "R", "U", "V", "W", "X", "Y", "Z", "END"];
+
+  function randomBelow(n, rng) {
+    var limit = Math.floor(4294967296 / n) * n;
+    var buf = new Uint32Array(1);
+    for (;;) {
+      rng(buf);
+      if (buf[0] < limit) { var r = buf[0] % n; buf[0] = 0; return r; }
+    }
+  }
+
+  function shuffled(items, rng) {
+    var a = items.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = randomBelow(i + 1, rng);
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+
+  function generate(rng) {
+    var top = shuffled(TOP, rng);
+    var rest = shuffled(REST, rng);
+    var table = {};
+    for (var i = 0; i < 8; i++) table[top[i]] = String(i);
+    for (var k = 0; k < 20; k++) table[rest[k]] = String(80 + k);
+    return table;
+  }
+
+  return { TOP: TOP, REST: REST, generate: generate, randomBelow: randomBelow };
+})();
+
+(function () {
+  if (typeof document === "undefined") return;
+  var ORDER = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").concat(["SPACE", "END"]);
+  var rng = function (b) { window.crypto.getRandomValues(b); };
+
+  function cell(row, text, head) {
+    var c = document.createElement(head ? "th" : "td");
+    c.textContent = text;
+    row.appendChild(c);
+  }
+
+  function fill(t, pairs) {
+    t.textContent = "";
+    for (var i = 0; i < pairs.length; i += 7) {
+      var r1 = t.insertRow(), r2 = t.insertRow();
+      for (var j = i; j < Math.min(i + 7, pairs.length); j++) { cell(r1, pairs[j][0], true); cell(r2, pairs[j][1], false); }
+    }
+  }
+
+  function clearAll() {
+    document.getElementById("byLetter").textContent = "";
+    document.getElementById("byCode").textContent = "";
+    document.getElementById("check").textContent = "";
+    document.getElementById("out").hidden = true;
+  }
+
+  document.getElementById("make").addEventListener("click", function () {
+    var t = AshleafTable.generate(rng);
+    var byLetter = ORDER.map(function (s) { return [s, t[s]]; });
+    var byCode = byLetter.slice().sort(function (a, b) { return Number(a[1]) - Number(b[1]); }).map(function (p) { return [p[1], p[0]]; });
+    fill(document.getElementById("byLetter"), byLetter);
+    fill(document.getElementById("byCode"), byCode);
+    document.getElementById("check").textContent = byLetter.map(function (p) { return p[0] + "=" + p[1]; }).join(" ");
+    document.getElementById("out").hidden = false;
+    t = null;
+  });
+  document.getElementById("clear").addEventListener("click", clearAll);
+  window.addEventListener("pagehide", clearAll);
+})();
+</script>
+</body>
+</html>

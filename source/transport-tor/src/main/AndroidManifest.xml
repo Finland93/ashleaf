@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- SECURITY-REVIEW: A27/C5. INTERNET only for Tor and IPtProxy (native code in the :tor
+         process); the build forbids Kotlin network calls (scanForbiddenApis). The foreground service
+         keeps Tor running; the notification says only "Running" (rule 8: no content). -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <application>
+        <!-- SECURITY-REVIEW: A1, A27. Tor in its own process with transport keys only.
+             Not exported: only the app itself can bind (plus a UID check on every call). -->
+        <service
+            android:name="app.ashleaf.tor.TorHostService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse"
+            android:process=":tor">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Peer-to-peer onion service for end-to-end encrypted messages" />
+        </service>
+    </application>
+</manifest>

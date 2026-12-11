@@ -1,0 +1,25 @@
+[package]
+name = "ashleaf-tor"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.100"
+publish = false
+license = "AGPL-3.0-only"
+description = "Thin JNI layer over the tor_api interface of libtor.so (A27/C1). No network code of its own."
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+# A new dependency only with human approval (rule 17).
+# jni-sys: the same approved version as in the other crates.
+[dependencies]
+jni-sys = "=0.3.0"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+debug = false
+strip = true
+overflow-checks = true
+panic = "abort"

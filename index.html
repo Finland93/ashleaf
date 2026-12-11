@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'sha256-WMEh9LyKAAa5OrXBvwpHsgyvZVYLvvv5ECmDuy7xHAk='; base-uri 'none'; form-action 'none'; frame-ancestors 'none'">
+<meta name="referrer" content="no-referrer">
+<link rel="canonical" href="https://finland93.github.io/ashleaf/">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Ashleaf: a serverless, Tor-only messenger for GrapheneOS. Work in progress.">
+<title>Ashleaf – serverless messenger for GrapheneOS (work in progress)</title>
+<style>
+:root { --fg: #1b1f1d; --muted: #59615d; --bg: #fbfbf8; --line: #d6d9d3; --accent: #2f6b4f; --warn: #a3141b; --soft: #eef3ef; }
+@media (prefers-color-scheme: dark) {
+  :root { --fg: #e8ebe6; --muted: #a5ada8; --bg: #141816; --line: #2f3632; --accent: #7cc49c; --warn: #ff7a7f; --soft: #1d2420; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 17px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main, header, footer { max-width: 60rem; margin: 0 auto; padding: 0 1.2rem; }
+header { padding-top: 2.5rem; }
+h1 { font-size: 2.6rem; margin: 0; letter-spacing: -.02em; }
+.tag { font-size: 1.25rem; color: var(--muted); margin: .3rem 0 1.4rem; }
+h2 { font-size: 1.6rem; margin: 2.8rem 0 .8rem; border-bottom: 1px solid var(--line); padding-bottom: .3rem; }
+h3 { font-size: 1.15rem; margin: 1.4rem 0 .4rem; }
+a { color: var(--accent); }
+nav { display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; margin: 1rem 0; font-size: .95rem; }
+.wip { border: 2px solid var(--warn); border-radius: 6px; padding: 1rem 1.2rem; }
+.wip strong { color: var(--warn); }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1rem; }
+.card { background: var(--soft); border: 1px solid var(--line); border-radius: 6px; padding: .9rem 1.1rem; }
+.card h3 { margin-top: 0; }
+table { border-collapse: collapse; width: 100%; font-size: .95rem; }
+th, td { border-bottom: 1px solid var(--line); padding: .5rem .6rem; text-align: left; vertical-align: top; }
+.s { white-space: nowrap; font-weight: 600; font-size: .85rem; }
+.done { color: var(--accent); }
+.now { color: #b06b00; }
+.wait { color: var(--warn); }
+.plan { color: var(--muted); }
+ol.road { list-style: none; padding: 0; border-left: 3px solid var(--line); margin-left: .4rem; }
+ol.road > li { padding: 0 0 1.2rem 1.3rem; position: relative; }
+ol.road > li::before { content: ""; position: absolute; left: -.55rem; top: .45rem; width: .8rem; height: .8rem; border-radius: 50%; background: var(--line); }
+ol.road > li.done::before { background: var(--accent); }
+ol.road > li.now::before { background: #b06b00; }
+ol.road > li.wait::before { background: var(--warn); }
+ol.road > li > b { color: var(--fg); }
+ol.road ul { color: var(--fg); margin: .3rem 0 0; }
+pre { background: var(--soft); border: 1px solid var(--line); padding: .8rem; overflow-x: auto; font-size: .9rem; line-height: 1.4; }
+dt { font-weight: 600; margin-top: 1rem; }
+dd { margin: .2rem 0 0 0; }
+footer { color: var(--muted); font-size: .9rem; padding: 3rem 1.2rem 2rem; }
+</style>
+</head>
+<body>
+<header>
+<h1>Ashleaf</h1>
+<p class="tag">A messenger with no servers, no accounts and no metadata to hand over. Only on GrapheneOS.</p>
+<p class="wip"><strong>WORK IN PROGRESS.</strong> The software is built and tested on emulators and a private Tor
+test network, but it has not yet run on real phones and has not been audited. Hardware testing on GrapheneOS Pixels
+starts in 2027. Do not use Ashleaf for real communication until the hardware results and an independent audit are
+published on this page.</p>
+<nav>
+<a href="#what">What it is</a><a href="#how">How it works</a><a href="#not">What it is not</a>
+<a href="#threat">Threat model</a><a href="#roadmap">Roadmap</a><a href="#verify">Verify</a>
+<a href="#faq">FAQ</a><a href="guide.html">User guide</a><a href="security.html">Security design</a><a href="development.html">Development and testing</a><a href="table-generator.html">Table generator</a>
+</nav>
+</header>
+
+<main>
+<section id="what">
+<h2>What it is</h2>
+<p>Ashleaf is a messenger for people who meet face to face and then need to talk without anyone in between.
+Two phones pair in person. After that they reach each other directly over Tor onion services. There is no server
+to subpoena, no account to seize and no contact list in the cloud.</p>
+<div class="grid">
+<div class="card"><h3>Text messages</h3><p>Typed on Ashleaf's own keyboard. Sent as fixed-size frames, so every
+message looks the same on the wire. Shown only while your finger is on it. Kept for at most 7 days.</p></div>
+<div class="card"><h3>Paper pad messages</h3><p>Optional. Encrypted and decrypted by hand with a one-time pad.
+The phone carries only five-digit groups and never sees the pad, so even a fully infected phone learns nothing.</p></div>
+<div class="card"><h3>One phone, one identity</h3><p>Keys are bound to the phone's secure hardware. No backup,
+no cloud, no second device. A copied identity is detected, and the contact is warned.</p></div>
+<div class="card"><h3>Always maximum protection</h3><p>There are no security levels and no settings that weaken
+anything. Every message gets the same protection.</p></div>
+</div>
+</section>
+
+<section id="how">
+<h2>How it works</h2>
+<pre>
+ your words ─▶ own keyboard ─▶ fixed-size frame (600 characters, padded)
+                                   │
+                    libsignal session (post-quantum, forward secrecy)
+                                   │
+                  signed by the identity (Ed25519 + ML-DSA-87)
+                                   │
+          Tor onion service ◀── constant cover traffic ──▶ contact's onion
+</pre>
+<ul>
+<li><strong>Pairing</strong> happens only in person: 24 words and a short check compared on both screens.
+Each pair gets its own keys and its own hidden onion addresses.</li>
+<li><strong>Transport</strong>: Tor only. No direct connections, no Bluetooth, Wi-Fi Direct or NFC.</li>
+<li><strong>Cover traffic</strong>: phones send dummy frames at random intervals, so real messages, delivery
+notices and deletions cannot be told apart from noise.</li>
+<li><strong>Storage</strong>: SQLCipher database, a separate key per message, secure delete. When a message
+expires its key is destroyed, so it cannot be recovered.</li>
+<li><strong>Parsing</strong>: everything from the network is parsed in Rust inside an isolated process.</li>
+<li><strong>Device check</strong>: hardware attestation proves the phone runs official GrapheneOS with a locked
+bootloader. Otherwise Ashleaf refuses to run.</li>
+<li><strong>Lock screen</strong>: own passcode, a duress code that silently erases, a panic digit, and an optional
+timer that erases everything if the phone is not unlocked in time.</li>
+</ul>
+<p>Cryptography comes only from established libraries: libsignal, libsodium, Bouncy Castle (ML-DSA), SQLCipher and
+Android Keystore/StrongBox. Ashleaf implements no cryptographic primitives of its own.</p>
+</section>
+
+<section id="not">
+<h2>What it is not</h2>
+<ul>
+<li>Not for ordinary Android phones, iPhones or computers. Official GrapheneOS on a Pixel only.</li>
+<li>No phone numbers, names, profile pictures, read receipts, typing indicators or "last seen".</li>
+<li>No pictures, files, voice, video, calls or link previews.</li>
+<li>No group chats. Every conversation is between two paired phones.</li>
+<li>No backup, restore or moving to a new phone. Losing the phone means pairing again.</li>
+<li>No analytics, crash reports, Google services, update checks or servers of any kind.</li>
+<li>No sales and no premium version. Free software under the GNU AGPL v3, with no warranty.</li>
+</ul>
+</section>
+
+<section id="threat">
+<h2>Threat model in short</h2>
+<p>Ashleaf assumes a well-funded adversary that watches networks, seizes phones, runs forensics, buys zero-day
+exploits and may pressure people. Everything outside the phone is treated as hostile, including Tor relays and the
+contact's phone until its attestation is checked.</p>
+<table>
+<tr><th>Ashleaf aims to protect against</th><th>Ashleaf cannot protect against</th></tr>
+<tr><td>Network observers reading or linking messages</td><td>A global observer matching Tor traffic timing (made harder, not impossible)</td></tr>
+<tr><td>A seized, locked phone</td><td>Malware on an unlocked phone seeing text while you read or type it</td></tr>
+<tr><td>Recovering expired or deleted messages</td><td>A contact whose phone is taken over ignoring "delete for both"</td></tr>
+<tr><td>Fake or modified app builds (signature, reproducible build)</td><td>Someone who gets your paper pad, or you</td></tr>
+</table>
+<p>Pad messages stay secret even against an infected phone, because the phone never has the pad.</p>
+</section>
+
+<section id="roadmap">
+<h2>Roadmap</h2>
+<ol class="road">
+<li class="done"><b>Done – core design and specification</b>
+<ul><li>Threat model, security specification, decision log</li><li>Eleven internal cryptographic design reviews</li></ul></li>
+<li class="done"><b>Done – storage, identity and pairing</b>
+<ul><li>Encrypted database, per-message keys, crypto-shredding, 7-day / 30-day limits</li>
+<li>Hardware-bound identity, attestation logic, revocation, face-to-face pairing</li></ul></li>
+<li class="done"><b>Done – messaging and transport</b>
+<ul><li>Post-quantum libsignal sessions, signed control messages, delete for both</li>
+<li>Tor onion services, bridges, cover traffic, Rust parsers in an isolated process</li></ul></li>
+<li class="done"><b>Done – app</b>
+<ul><li>Lock screen with duress code, panic digit and timer; own keyboard; hold-to-read</li>
+<li>Paper pad messages with check values; practice mode; table generator</li></ul></li>
+<li class="done"><b>Done – automated testing without hardware</b>
+<ul><li>Unit and device tests on offline emulators; two-phone end-to-end runs on a private Tor test network</li>
+<li>Release build checks and reproducible build scripts</li></ul></li>
+<li class="done"><b>Done – work-in-progress publication (2026)</b>
+<ul><li>All documentation and source comments in English</li><li>Internal backdoor audit of the whole code base</li>
+<li>Source code, this website and a signed work-in-progress APK (0.0.1) on GitHub</li></ul></li>
+<li class="wait"><b>Waiting for hardware – GrapheneOS Pixel tests (2027)</b>
+<ul><li>Hardware attestation, StrongBox keys, erase and rollback protection</li>
+<li>Real touch input, battery use, cover traffic rate, database size</li><li>Forensic checks after erase and on a locked phone</li></ul></li>
+<li class="plan"><b>Planned – independent review</b>
+<ul><li>External cryptographic review and security audit, results published here</li></ul></li>
+<li class="plan"><b>Planned – first stable release</b>
+<ul><li>Only after the hardware tests and the independent review</li></ul></li>
+</ol>
+</section>
+
+<section id="verify">
+<h2>Download and verification</h2>
+<p><strong>Work in progress: version 0.0.1 is not tested on real phones yet. Do not rely on it to protect real
+communication before the GrapheneOS hardware tests (2027).</strong> It runs only on official GrapheneOS on a Pixel.</p>
+<ol>
+<li>Download <code>ashleaf-0.0.1.apk</code> only from the <a href="https://github.com/Finland93/ashleaf/tree/main/apk">apk folder of the repository</a>.</li>
+<li>Check the signing certificate (<code>apksigner verify --print-certs</code>). Its SHA-256 fingerprint must be<br>
+<code>5e78b8f615bbd381fa28ca58a2128aa0770dadfd643ed8d45395d17a30909a2c</code><br>
+The same value is on the Guide and Development pages. If it differs, do not install.</li>
+<li>The SHA-256 of the APK file itself is <code>ddc0b1fed65a812927877371044d19a4ab09d7866394ee204c0b3682a60c1a12</code> (also in <code>apk/SHA256SUMS</code>).</li>
+<li>Or build it yourself: the build is reproducible, so your APK must match the published one exactly, apart from the signature.</li>
+</ol>
+<p>Ashleaf never checks for updates over the network. Android refuses updates signed with a different key.</p>
+</section>
+
+<section id="faq">
+<h2>Questions</h2>
+<dl>
+<dt>Why only GrapheneOS?</dt>
+<dd>It is the only Android system whose security can be proved to the app through hardware attestation, and it
+removes Google services from the phone.</dd>
+<dt>Why paper pads at all?</dt>
+<dd>A one-time pad done by hand is the only method that stays secret even when the phone itself is compromised.
+It is slow, so it is optional, for what matters most.</dd>
+<dt>Can I use it with someone I have never met?</dt>
+<dd>No. Pairing happens only face to face. That is what makes impersonation hard.</dd>
+<dt>What if my phone is taken?</dt>
+<dd>A locked phone keeps its data encrypted with hardware-bound keys. Wrong passcodes, the duress code or the timer
+erase everything. Expired messages are already gone.</dd>
+<dt>Who makes Ashleaf?</dt>
+<dd>The Ashleaf authors, pseudonymously. Trust comes from open source, reproducible builds and audits, not names.</dd>
+</dl>
+</section>
+</main>
+
+<footer>
+<p>Ashleaf is free software under the GNU Affero General Public License v3 only, provided without any warranty and
+without liability. The Ashleaf authors.</p>
+</footer>
+</body>
+</html>

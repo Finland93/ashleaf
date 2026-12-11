@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'sha256-WMEh9LyKAAa5OrXBvwpHsgyvZVYLvvv5ECmDuy7xHAk='; base-uri 'none'; form-action 'none'; frame-ancestors 'none'">
+<meta name="referrer" content="no-referrer">
+<link rel="canonical" href="https://finland93.github.io/ashleaf/security.html">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Ashleaf security design: hardware-bound keys, erase, attestation, Tor onion transport, cover traffic and post-quantum status.">
+<title>Security design – Ashleaf</title>
+<style>
+:root { --fg: #1b1f1d; --muted: #59615d; --bg: #fbfbf8; --line: #d6d9d3; --accent: #2f6b4f; --warn: #a3141b; --soft: #eef3ef; }
+@media (prefers-color-scheme: dark) {
+  :root { --fg: #e8ebe6; --muted: #a5ada8; --bg: #141816; --line: #2f3632; --accent: #7cc49c; --warn: #ff7a7f; --soft: #1d2420; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 17px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main, header, footer { max-width: 60rem; margin: 0 auto; padding: 0 1.2rem; }
+header { padding-top: 2.5rem; }
+h1 { font-size: 2.6rem; margin: 0; letter-spacing: -.02em; }
+.tag { font-size: 1.25rem; color: var(--muted); margin: .3rem 0 1.4rem; }
+h2 { font-size: 1.6rem; margin: 2.8rem 0 .8rem; border-bottom: 1px solid var(--line); padding-bottom: .3rem; }
+h3 { font-size: 1.15rem; margin: 1.4rem 0 .4rem; }
+a { color: var(--accent); }
+nav { display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; margin: 1rem 0; font-size: .95rem; }
+.wip { border: 2px solid var(--warn); border-radius: 6px; padding: 1rem 1.2rem; }
+.wip strong { color: var(--warn); }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1rem; }
+.card { background: var(--soft); border: 1px solid var(--line); border-radius: 6px; padding: .9rem 1.1rem; }
+.card h3 { margin-top: 0; }
+table { border-collapse: collapse; width: 100%; font-size: .95rem; }
+th, td { border-bottom: 1px solid var(--line); padding: .5rem .6rem; text-align: left; vertical-align: top; }
+.s { white-space: nowrap; font-weight: 600; font-size: .85rem; }
+.done { color: var(--accent); }
+.now { color: #b06b00; }
+.wait { color: var(--warn); }
+.plan { color: var(--muted); }
+ol.road { list-style: none; padding: 0; border-left: 3px solid var(--line); margin-left: .4rem; }
+ol.road > li { padding: 0 0 1.2rem 1.3rem; position: relative; }
+ol.road > li::before { content: ""; position: absolute; left: -.55rem; top: .45rem; width: .8rem; height: .8rem; border-radius: 50%; background: var(--line); }
+ol.road > li.done::before { background: var(--accent); }
+ol.road > li.now::before { background: #b06b00; }
+ol.road > li.wait::before { background: var(--warn); }
+ol.road > li > b { color: var(--fg); }
+ol.road ul { color: var(--fg); margin: .3rem 0 0; }
+pre { background: var(--soft); border: 1px solid var(--line); padding: .8rem; overflow-x: auto; font-size: .9rem; line-height: 1.4; }
+dt { font-weight: 600; margin-top: 1rem; }
+dd { margin: .2rem 0 0 0; }
+footer { color: var(--muted); font-size: .9rem; padding: 3rem 1.2rem 2rem; }
+</style>
+</head>
+<body>
+<header>
+<h1>Security design</h1>
+<p class="wip"><strong>WORK IN PROGRESS.</strong> Not yet tested on real phones and not audited. Hardware testing on
+GrapheneOS Pixels starts in 2027. Do not use Ashleaf for real communication yet.</p>
+<nav><a href="index.html">Home</a><a href="guide.html">User guide</a><a href="security.html">Security design</a><a href="development.html">Development and testing</a><a href="table-generator.html">Table generator</a></nav>
+</header>
+<main>
+<section>
+<h2>Principles</h2>
+<ul>
+<li>One mode, always maximum protection. No setting weakens anything.</li>
+<li>No servers. All traffic goes through Tor. No direct device-to-device links (Bluetooth, Wi-Fi Direct/Aware,
+NFC, UWB, local discovery); the permissions are removed from the manifest.</li>
+<li>Official GrapheneOS on a Pixel only, proved by hardware attestation.</li>
+<li>No cryptography of our own: only libsignal, libsodium, Bouncy Castle (ML-DSA), SQLCipher and Android
+Keystore/StrongBox.</li>
+<li>Release builds contain no test or emulator exceptions; a build check fails if any appear.</li>
+<li>Everything from outside is treated as hostile and parsed in Rust inside an isolated process.</li>
+</ul>
+</section>
+
+<section>
+<h2>Keys and storage</h2>
+<table>
+<tr><th>Key</th><th>Where it lives</th><th>Purpose</th></tr>
+<tr><td>K_wrap (AES-256-GCM)</td><td>StrongBox, not exportable, requires the device PIN</td><td>Protects the random secret R</td></tr>
+<tr><td>K_aux (AES-256-GCM)</td><td>StrongBox</td><td>Protects small state files usable while locked</td></tr>
+<tr><td>Master key MK</td><td>Memory only</td><td>HKDF-SHA256 of Argon2id(passcode) and R; derives the database key</td></tr>
+<tr><td>Per-message key</td><td>Inside the SQLCipher database</td><td>XChaCha20-Poly1305 per message; destroyed when the message expires</td></tr>
+<tr><td>Identity (Ed25519 + ML-DSA-87)</td><td>Database</td><td>Signs control messages; both signatures are checked</td></tr>
+<tr><td>K_dev (EC P-256)</td><td>StrongBox, not exportable</td><td>Binds the identity to this one phone</td></tr>
+</table>
+<ul>
+<li>The passcode is 24 random digits generated by the app (about 80 bits), stretched with Argon2id (256 MiB).</li>
+<li>SQLCipher with secure delete, encrypted WAL, memory security and in-memory temp storage.</li>
+<li>Locking, going to the background or 2 minutes idle wipe the keys from memory and close the database.</li>
+<li>Backups are blocked on every route: Android backup, GrapheneOS Seedvault, adb backup and device transfer.
+Copied files would not open anyway without this phone's StrongBox keys.</li>
+<li>Time limits use the largest wall-clock time ever seen, so turning the clock back does not extend them.</li>
+</ul>
+</section>
+
+<section>
+<h2>Erasing</h2>
+<p>Three wrong passcodes, the panic digit, the logo, the duress code or the timer all do the same complete erase:</p>
+<ol>
+<li>Prepared, signed notices are handed to the Tor process for the contacts.</li>
+<li>All Keystore keys are deleted (K_wrap, K_aux, K_dev).</li>
+<li>Key files, the database and Tor's storage are overwritten and deleted.</li>
+<li>Memory is cleared and the app returns to first start.</li>
+</ol>
+<p>Afterwards the phone holds no messages, contacts, pseudonyms, onion addresses, pad records or identity. There
+is no partial erase. The duress code looks like a normal unlock to whoever is watching.</p>
+</section>
+
+<section>
+<h2>Pairing and identity</h2>
+<ul>
+<li>Phone A shows 256 random bits as 24 words; phone B enters them on Ashleaf's own keyboard.</li>
+<li>The words derive a temporary onion service and authentication keys. Over it the phones exchange libsignal
+prekeys (PQXDH with ML-KEM-1024), identity keys, attestation chains and the seeds of their permanent addresses,
+all authenticated with a key from the words.</li>
+<li>Both read a 60-digit safety number aloud. Pairing completes only when both confirm.</li>
+<li>Trust is pinned: a changed identity or device key is never accepted silently.</li>
+</ul>
+</section>
+
+<section>
+<h2>Attestation and one phone per identity</h2>
+<p>At every handshake each phone sends a fresh challenge. The other answers with a StrongBox attestation that must:</p>
+<ul>
+<li>chain to Google's attestation root and contain no revoked certificate;</li>
+<li>come from StrongBox with a locked bootloader and an official GrapheneOS verified-boot key;</li>
+<li>have a security patch level at most 60 days old;</li>
+<li>name this app and its signing key, and carry the challenge;</li>
+<li>be signed with the device key K_dev pinned at pairing.</li>
+</ul>
+<p>K_dev cannot leave the chip, so a copied identity cannot sign handshakes on another phone. When a contact fails
+these checks, Ashleaf disconnects, deletes that conversation and contact, and warns your other contacts.</p>
+</section>
+
+<section>
+<h2>Transport</h2>
+<ul>
+<li>C-Tor started through Ashleaf's own native layer. No TCP ports, no control port; sockets live in private storage.</li>
+<li>Built-in bridges (Snowflake, obfs4); never a direct Tor connection.</li>
+<li>Each pair of contacts has its own onion services with client authorization. Addresses rotate every 24 hours at a
+time derived from the pair's secret, so phones do not all change at the same moment.</li>
+<li>Every record is the same size (1 KiB). Each contact gets a record at random intervals (on average every 30
+seconds) whether or not there is a message; real messages replace dummy records.</li>
+<li>The Tor process holds only transport keys, never identity, session or storage keys.</li>
+</ul>
+</section>
+
+<section>
+<h2>Messages</h2>
+<ul>
+<li><strong>Text</strong>: 87 fixed characters, carried as indices in a 600-slot frame padded with random
+characters, so every text message is the same size. Decrypted only while a finger is on it; never turned into a
+string. Kept 5 minutes to 7 days; unread at most 30 days.</li>
+<li><strong>Pad</strong>: five-digit groups from a hand-made one-time pad. The phone has no pad, no table and no
+conversion code; a static test checks this. Three check values per message limit forgery to at most 1 in 1000 per
+attempt, even for an attacker who controls the phone.</li>
+<li><strong>Delete for both</strong>: a signed deletion that the receiving phone carries out by destroying the
+message key.</li>
+<li>All messages travel inside libsignal sessions (PQXDH and SPQR: post-quantum key agreement with forward secrecy).</li>
+</ul>
+</section>
+
+<section>
+<h2>Post-quantum status</h2>
+<table>
+<tr><th>Part</th><th>Resistant to quantum computers</th></tr>
+<tr><td>Pad message content</td><td>Yes, provably</td></tr>
+<tr><td>libsignal key agreement (PQXDH + SPQR)</td><td>Yes (ML-KEM hybrid)</td></tr>
+<tr><td>libsignal party authentication</td><td>No (classical)</td></tr>
+<tr><td>Pairing with 24 words</td><td>Yes (256 bits)</td></tr>
+<tr><td>Ashleaf's signatures</td><td>Yes (ML-DSA-87 and Ed25519, both checked)</td></tr>
+<tr><td>Storage</td><td>Yes (AES-256, Argon2id)</td></tr>
+<tr><td>Tor's own links</td><td>No (content is still protected)</td></tr>
+</table>
+</section>
+
+<section>
+<h2>Known limits</h2>
+<ul>
+<li>A global observer may try to match Tor traffic timing. Cover traffic makes this harder, not impossible.</li>
+<li>Kernel-level malware sees text while it is read or typed. It cannot read earlier, deleted messages. Pad messages
+stay secret.</li>
+<li>A compromised contact can ignore "delete for both".</li>
+<li>Memory forensics on a running, unlocked phone.</li>
+<li>A recently revoked attestation key is accepted until the next app update (the revocation list is built in;
+Ashleaf never fetches anything).</li>
+<li>Anyone who gets your paper pad, or you, gets around all the technology.</li>
+</ul>
+</section>
+</main>
+<footer>
+<p>Ashleaf is free software under the GNU Affero General Public License v3 only, provided without any warranty and
+without liability. The Ashleaf authors.</p>
+</footer>
+</body>
+</html>

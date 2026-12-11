@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'sha256-WMEh9LyKAAa5OrXBvwpHsgyvZVYLvvv5ECmDuy7xHAk='; base-uri 'none'; form-action 'none'; frame-ancestors 'none'">
+<meta name="referrer" content="no-referrer">
+<link rel="canonical" href="https://finland93.github.io/ashleaf/development.html">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="How Ashleaf is developed and tested, cryptographic reviews, hardware tests on GrapheneOS Pixels and reproducible builds.">
+<title>Development and testing – Ashleaf</title>
+<style>
+:root { --fg: #1b1f1d; --muted: #59615d; --bg: #fbfbf8; --line: #d6d9d3; --accent: #2f6b4f; --warn: #a3141b; --soft: #eef3ef; }
+@media (prefers-color-scheme: dark) {
+  :root { --fg: #e8ebe6; --muted: #a5ada8; --bg: #141816; --line: #2f3632; --accent: #7cc49c; --warn: #ff7a7f; --soft: #1d2420; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 17px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main, header, footer { max-width: 60rem; margin: 0 auto; padding: 0 1.2rem; }
+header { padding-top: 2.5rem; }
+h1 { font-size: 2.6rem; margin: 0; letter-spacing: -.02em; }
+.tag { font-size: 1.25rem; color: var(--muted); margin: .3rem 0 1.4rem; }
+h2 { font-size: 1.6rem; margin: 2.8rem 0 .8rem; border-bottom: 1px solid var(--line); padding-bottom: .3rem; }
+h3 { font-size: 1.15rem; margin: 1.4rem 0 .4rem; }
+a { color: var(--accent); }
+nav { display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; margin: 1rem 0; font-size: .95rem; }
+.wip { border: 2px solid var(--warn); border-radius: 6px; padding: 1rem 1.2rem; }
+.wip strong { color: var(--warn); }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1rem; }
+.card { background: var(--soft); border: 1px solid var(--line); border-radius: 6px; padding: .9rem 1.1rem; }
+.card h3 { margin-top: 0; }
+table { border-collapse: collapse; width: 100%; font-size: .95rem; }
+th, td { border-bottom: 1px solid var(--line); padding: .5rem .6rem; text-align: left; vertical-align: top; }
+.s { white-space: nowrap; font-weight: 600; font-size: .85rem; }
+.done { color: var(--accent); }
+.now { color: #b06b00; }
+.wait { color: var(--warn); }
+.plan { color: var(--muted); }
+ol.road { list-style: none; padding: 0; border-left: 3px solid var(--line); margin-left: .4rem; }
+ol.road > li { padding: 0 0 1.2rem 1.3rem; position: relative; }
+ol.road > li::before { content: ""; position: absolute; left: -.55rem; top: .45rem; width: .8rem; height: .8rem; border-radius: 50%; background: var(--line); }
+ol.road > li.done::before { background: var(--accent); }
+ol.road > li.now::before { background: #b06b00; }
+ol.road > li.wait::before { background: var(--warn); }
+ol.road > li > b { color: var(--fg); }
+ol.road ul { color: var(--fg); margin: .3rem 0 0; }
+pre { background: var(--soft); border: 1px solid var(--line); padding: .8rem; overflow-x: auto; font-size: .9rem; line-height: 1.4; }
+dt { font-weight: 600; margin-top: 1rem; }
+dd { margin: .2rem 0 0 0; }
+footer { color: var(--muted); font-size: .9rem; padding: 3rem 1.2rem 2rem; }
+</style>
+</head>
+<body>
+<header>
+<h1>Development and testing</h1>
+<p class="wip"><strong>WORK IN PROGRESS.</strong> Not yet tested on real phones and not audited. Hardware testing on
+GrapheneOS Pixels starts in 2027. Do not use Ashleaf for real communication yet.</p>
+<nav><a href="index.html">Home</a><a href="guide.html">User guide</a><a href="security.html">Security design</a><a href="development.html">Development and testing</a><a href="table-generator.html">Table generator</a></nav>
+</header>
+<main>
+<section>
+<h2>How Ashleaf is built</h2>
+<ul>
+<li>One step at a time, each with written security requirements first, tests before code, and a report.</li>
+<li>Every security-critical spot in the code is marked for review.</li>
+<li>Dependencies are pinned to exact versions and checksums (Gradle dependency verification, Cargo.lock). New
+dependencies need explicit approval.</li>
+<li>No logging in release builds, no analytics, no crash reporting.</li>
+<li>The authors are pseudonymous. Trust is meant to come from the source code, reproducible builds and audits.</li>
+</ul>
+</section>
+
+<section>
+<h2>Completed steps</h2>
+<table>
+<tr><th>Step</th><th>Content</th></tr>
+<tr><td>0</td><td>Project skeleton, build checks, dependency verification</td></tr>
+<tr><td>1</td><td>Encrypted storage and key hierarchy</td></tr>
+<tr><td>2–3</td><td>First start, lock screen, unlock, panic digit, duress code, auto-lock, timer erase</td></tr>
+<tr><td>4</td><td>Identity, pairing words and pairing protocol</td></tr>
+<tr><td>5</td><td>libsignal integration (post-quantum sessions)</td></tr>
+<tr><td>6</td><td>Tor transport: onion services, bridges, cover traffic, Rust parsers</td></tr>
+<tr><td>7</td><td>End-to-end messages, delivery, deletion of conversations</td></tr>
+<tr><td>9</td><td>Attestation, handshakes, erase notices, reporting compromised contacts</td></tr>
+<tr><td>11</td><td>Release build, reproducibility, signing procedure</td></tr>
+<tr><td>12</td><td>Pad messages: check values, compromised pads, new pads, practice mode, table generator</td></tr>
+<tr><td>13</td><td>Text messages: own keyboard, hold-to-read, delete for both</td></tr>
+</table>
+</section>
+
+<section>
+<h2>Cryptographic design reviews</h2>
+<p>Eleven internal reviews have been written. None is independent yet; an external review is planned.</p>
+<ol>
+<li>Key hierarchy, passcodes and storage</li>
+<li>Identity and pairing</li>
+<li>Check values for pad messages</li>
+<li>libsignal integration</li>
+<li>Signed frames and size classes</li>
+<li>Onion key derivation, client authorization and the outer frame</li>
+<li>Erase notices and the duress code</li>
+<li>Handshake</li>
+<li>Reports about compromised contacts</li>
+<li>Text messages, deleting your own message, the read delay</li>
+<li>Conversion table, generator and practice mode</li>
+</ol>
+</section>
+
+<section>
+<h2>Testing without hardware</h2>
+<ul>
+<li>About 500 automated tests: Rust parser tests, JVM unit tests with test vectors for every cryptographic function,
+and device tests on Android emulators.</li>
+<li>Two-phone end-to-end runs on a private Tor test network on one computer: pairing, messages both ways, delivery,
+locked phones, deletion, erase notices.</li>
+<li>Emulators are always offline (airplane mode, no routes); checked before and after every run. The test network
+listens only on 127.0.0.1 and the firewall blocks it from the internet. No IP address or device data can leak.</li>
+<li>Release build checks: manifest, forbidden APIs, no debug exceptions in the APK, no test strings in the code.</li>
+<li>The table generator is tested on 100 000 tables for structure and uniformity.</li>
+</ul>
+</section>
+
+<section>
+<h2>Hardware tests on GrapheneOS Pixels (2027)</h2>
+<p>Only official GrapheneOS on Pixels, never other phones. These cannot be done on emulators:</p>
+<table>
+<tr><th>Area</th><th>Tests</th></tr>
+<tr><td>Attestation</td><td>Google root and GrapheneOS boot key accepted; modified systems, unlocked bootloaders and old patch levels refused</td></tr>
+<tr><td>Hardware keys</td><td>StrongBox keys cannot be exported; erase and rollback protection; argon2id unlock time</td></tr>
+<tr><td>One phone</td><td>A copied identity is detected; backups and device transfer contain no app data</td></tr>
+<tr><td>Touch and screen</td><td>Lock screen, keyboard, hold-to-read, screenshot and screen-recording blocking, external keyboards and accessibility services refused</td></tr>
+<tr><td>Network and battery</td><td>Pairing and messages both ways, cover traffic rate, battery use per day, database size, recovery after restart</td></tr>
+<tr><td>Forensics</td><td>Nothing recoverable after erase; no keys or text in the memory of a locked phone</td></tr>
+</table>
+<p>The first hardware runs also use the private test network over USB, with the phones in airplane mode.</p>
+</section>
+
+<section>
+<h2>Build and verify it yourself</h2>
+<ol>
+<li>Get the repository from <a href="https://github.com/Finland93/ashleaf">github.com/Finland93/ashleaf</a>. The app source code is in the <code>source</code> folder.</li>
+<li>In <code>source</code>, run <code>scripts/release/release-build.ps1</code>. It builds the release APK twice from a clean state and requires
+identical results.</li>
+<li>Compare your APK with the published one (in the <code>apk</code> folder) using <code>scripts/release/compare-apk.ps1</code>. Only the signature may differ.</li>
+</ol>
+<p>The signing key never touches a networked computer. Signing certificate SHA-256 fingerprint:<br>
+<code>5e78b8f615bbd381fa28ca58a2128aa0770dadfd643ed8d45395d17a30909a2c</code></p>
+</section>
+
+<section>
+<h2>Before the first release</h2>
+<ul>
+<li>A line-by-line audit for backdoors or bypasses in the whole code base.</li>
+<li>The hardware tests above.</li>
+<li>Independent cryptographic review and security audit, published here.</li>
+</ul>
+</section>
+</main>
+<footer>
+<p>Ashleaf is free software under the GNU Affero General Public License v3 only, provided without any warranty and
+without liability. The Ashleaf authors.</p>
+</footer>
+</body>
+</html>

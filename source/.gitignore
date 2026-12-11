@@ -1,0 +1,24 @@
+# Build
+build/
+.gradle/
+*.apk
+*.aab
+local.properties
+target/
+
+# Secrets: never commit
+*.jks
+*.keystore
+*.p12
+keystore.properties
+signing/
+.env
+
+# IDE
+.idea/
+*.iml
+.DS_Store
+
+# Release output (scripts/release/release-build.ps1)
+dist/
+

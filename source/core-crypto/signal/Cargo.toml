@@ -1,0 +1,34 @@
+[package]
+name = "ashleaf-signal"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.100"
+publish = false
+license = "AGPL-3.0-only"
+description = "Stateless JNI binding to libsignal-protocol. No cryptography of its own."
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+# SECURITY-REVIEW: approved dependencies (owner approval 2026-12-07).
+# libsignal is pinned to a commit; Cargo.lock pins the checksums.
+# No logger (no implementation is installed for the log crate, rule 3).
+[dependencies]
+libsignal-protocol = { git = "https://github.com/signalapp/libsignal", rev = "b248c7c0fff748b3a105cdd224e9205144996b6c" }
+async-trait = "=0.1.89"
+rand = "=0.9.4"
+zeroize = { version = "=1.9.0", default-features = false, features = ["alloc"] }
+jni-sys = "=0.3.0"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+debug = false
+strip = true
+# SECURITY-REVIEW: overflow checks on; a panic aborts the process (fail-closed).
+overflow-checks = true
+panic = "abort"
+
+[profile.dev]
+panic = "abort"
