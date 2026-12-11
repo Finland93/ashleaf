@@ -68,7 +68,8 @@ val cargoHostBuild = tasks.register<Exec>("cargoHostBuild") {
 // downloaded and verified once; the build does not use the network.
 // SECURITY-REVIEW: protoc is a pinned tool (checksum recorded).
 val signalDir = layout.projectDirectory.dir("signal")
-val protoc: String = System.getenv("PROTOC") ?: providers.gradleProperty("ashleaf.protoc").get()
+// Pinned protoc 36.2: PROTOC, else the ashleaf.protoc property (e.g. in ~/.gradle/gradle.properties), else PATH.
+val protoc: String = System.getenv("PROTOC") ?: providers.gradleProperty("ashleaf.protoc").orNull ?: "protoc"
 
 val cargoHostBuildSignal = tasks.register<Exec>("cargoHostBuildSignal") {
     group = "build"

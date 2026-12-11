@@ -137,14 +137,14 @@ listens only on 127.0.0.1 and the firewall blocks it from the internet. No IP ad
 <section>
 <h2>Build and verify it yourself</h2>
 <ol>
-<li>Install the tools: Windows with PowerShell; Android Studio (its bundled JDK 21); Android SDK platform 37.2,
+<li>Install the tools: Linux (Bash) or Windows (PowerShell); Android Studio (its bundled JDK 21); Android SDK platform 37.2,
 build-tools 37.0.0 and NDK 30.0.16248370; Rust through rustup (the exact toolchain 1.100.1 and the Android targets
 are pinned in <code>rust-toolchain.toml</code>); protoc 36.2. Set <code>ANDROID_HOME</code> to the SDK, and <code>PROTOC</code>
 to protoc.exe (or edit <code>ashleaf.protoc</code> in <code>gradle.properties</code>).</li>
 <li>Get the repository from <a href="https://github.com/Finland93/ashleaf">github.com/Finland93/ashleaf</a>. The app source code is in the <code>source</code> folder.</li>
-<li>In <code>source</code>, run <code>scripts/release/release-build.ps1</code>. It builds the release APK twice from a clean state and requires
+<li>In <code>source</code>, run <code>scripts/release/release-build.sh</code> (Linux) or <code>scripts/release/release-build.ps1</code> (Windows). It builds the release APK twice from a clean state and requires
 identical results.</li>
-<li>Compare your APK with the published one (in the <code>apk</code> folder) using <code>scripts/release/compare-apk.ps1</code>. Only the signature may differ.</li>
+<li>Compare your APK with the published one (in the <code>apk</code> folder) using <code>scripts/release/compare-apk.sh</code> or <code>compare-apk.ps1</code>. Only the signature may differ.</li>
 </ol>
 <p>The signing key never touches a networked computer. Signing certificate SHA-256 fingerprint:<br>
 <code>5e78b8f615bbd381fa28ca58a2128aa0770dadfd643ed8d45395d17a30909a2c</code></p>
